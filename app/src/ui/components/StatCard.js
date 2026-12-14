@@ -26,16 +26,19 @@ function StatCard({ card, onPress, onAction }) {
           {card.name}
         </Text>
         {card.action !== 'none' ? (
-          <Pressable
-            hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }}
-            onPress={(e) => {
-              e && e.stopPropagation && e.stopPropagation();
-              onAction && onAction(card);
-            }}
-            style={[styles.act, { borderColor: withAlpha(color, 0.45) }]}
-          >
-            <Icon name={card.action === 'sync' ? 'sync' : 'plus'} size={11} color={color} strokeWidth={2.1} />
-          </Pressable>
+          <>
+            {inactive ? <Text style={styles.soon}>未开始</Text> : null}
+            <Pressable
+              hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }}
+              onPress={(e) => {
+                e && e.stopPropagation && e.stopPropagation();
+                onAction && onAction(card);
+              }}
+              style={[styles.act, { borderColor: withAlpha(color, 0.45), marginLeft: inactive ? 4 : 0 }]}
+            >
+              <Icon name={card.action === 'sync' ? 'sync' : 'plus'} size={11} color={color} strokeWidth={2.1} />
+            </Pressable>
+          </>
         ) : (
           <Text style={styles.soon}>待接入</Text>
         )}

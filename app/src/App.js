@@ -11,6 +11,7 @@ const { enableScreens } = require('react-native-screens');
 enableScreens(false);
 
 const PanelScreen = require('./ui/screens/PanelScreen');
+const TodayScreen = require('./ui/screens/TodayScreen');
 const StudyScreen = require('./ui/screens/StudyScreen');
 const SettingsScreen = require('./ui/screens/SettingsScreen');
 const { Icon } = require('./ui/components/ui');
@@ -31,7 +32,7 @@ const navTheme = {
   },
 };
 
-const TAB_ICON = { Panel: 'chart', Study: 'book', Settings: 'ripple' };
+const TAB_ICON = { Panel: 'chart', Today: 'calendar', Study: 'book', Settings: 'ripple' };
 
 /**
  * 说明：这里只用 bottom-tabs，不用 native-stack。
@@ -60,6 +61,7 @@ function Tabs() {
       })}
     >
       <Tab.Screen name="Panel" component={PanelScreen} options={{ title: '面板' }} />
+      <Tab.Screen name="Today" component={TodayScreen} options={{ title: '今日' }} />
       <Tab.Screen name="Study" component={StudyScreen} options={{ title: '学识' }} />
       <Tab.Screen name="Settings" component={SettingsScreen} options={{ title: '我的' }} />
     </Tab.Navigator>

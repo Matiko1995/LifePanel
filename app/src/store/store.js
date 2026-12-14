@@ -5,6 +5,8 @@
 const repo = require('../data/repo');
 const actions = require('../domain/actions');
 const devices = require('../domain/devices');
+const tasks = require('../domain/tasks');
+const { dimByKey } = require('../domain/dimensions');
 const health = require('../health');
 const selectors = require('./selectors');
 const { todayStr, addDays } = require('../domain/dates');
@@ -275,6 +277,53 @@ function createStore() {
     toast('已移除设备', 'flat');
   };
 
+  /**
+   * 打卡 / 待办：完成一次就给对应维度加进度（受每日/每周上限约束）。
+   * 具体规则在 domain/tasks.js（纯函数），这里只负责落盘 + 提示。
+   */
+  const addTask = async (input) => {
+    if (!state.app) return null;
+    const res = tasks.addTask(state.app, input, Date.now());
+    if (!res.task) {
+      toast(res.reason === 'empty_title' ? '先给任务起个名字' : '这条任务没建成功', 'bad');
+      return null;
+    }
+    await repo.saveState(res.state);
+    refresh(res.state);
+    toast('已添加「' + res.task.title + '」', 'good');
+    return res.task;
+  };
+
+  const toggleTask = async (id) => {
+    if (!state.app) return null;
+    const today = todayStr();
+    const res = tasks.toggleTask(state.app, id, today, Date.now());
+    if (!res.changed) return null;
+
+    await repo.saveState(res.state);
+    refresh(res.state);
+
+    const dim = dimByKey(res.task.dimension);
+    const dimName = dim ? dim.name : res.task.dimension;
+    if (res.done) {
+      if (res.exp > 0) toast('+' + res.exp + ' ' + dimName + '进度', 'good');
+      else if (res.cappedReason === 'daily') toast(dimName + '今天已经加满（每日上限）', 'flat');
+      else toast(dimName + '本周已经加满（每周上限）', 'flat');
+    } else {
+      toast(res.task.kind === tasks.HABIT ? '已取消今天的打卡' : '已取消完成', 'flat');
+    }
+    return res;
+  };
+
+  const removeTask = async (id) => {
+    if (!state.app) return;
+    const res = tasks.removeTask(state.app, id);
+    if (!res.changed) return;
+    await repo.saveState(res.state);
+    refresh(res.state);
+    toast('已删除「' + res.task.title + '」', 'flat');
+  };
+
   const resetAll = async () => {
     const fresh = await repo.resetState();
     refresh(fresh);
@@ -300,6 +349,9 @@ function createStore() {
     disconnectDevice,
     reconnectDevice,
     removeDevice,
+    addTask,
+    toggleTask,
+    removeTask,
     resetAll,
     dismissToast,
   };

@@ -1,9 +1,10 @@
 /**
  * 派生视图数据（纯函数，不依赖 React）。
  */
-const { ACTIVE_DIMENSIONS, DIMENSIONS, dimByKey } = require('../domain/dimensions');
+const { DIMENSIONS } = require('../domain/dimensions');
 const { characterLevel, levelLabel, balance, tierLabel, tierIndex } = require('../domain/scoring');
 const { dimensionStates, vitalRows } = require('../domain/actions');
+const tasks = require('../domain/tasks');
 const { intSummary, intState } = require('../domain/intEngine');
 const { settleWeek } = require('../domain/vitEngine');
 const { todayStr, startOfWeek, addDays, daysBetween } = require('../domain/dates');
@@ -77,26 +78,31 @@ function derive(state, today) {
   const t = today || todayStr();
   const dims = dimensionStates(state, t);
 
-  const tierStates = {
-    VIT: state.vitProgress || { tier: 0, progress: 0 },
-    INT: state.intProgress || { tier: 0, progress: 0 },
-  };
+  // 打卡/待办累计入账 → 并进对应维度的 tier/progress（VIT/INT 叠加在原有进度上）
+  const tierStates = {};
+  for (const d of DIMENSIONS) {
+    const base =
+      d.key === 'VIT'
+        ? state.vitProgress || { tier: 0, progress: 0 }
+        : d.key === 'INT'
+        ? state.intProgress || { tier: 0, progress: 0 }
+        : { tier: 0, progress: 0 };
+    tierStates[d.key] = tasks.combineProgress(base, tasks.creditOf(state, d.key));
+  }
 
-  const states = {
-    VIT: dims.VIT.state,
-    INT: dims.INT.state,
-    EFF: 50,
-    SOC: 50,
-    FIN: 50,
-    PSY: 50,
-  };
+  const states = {};
+  const activeKeys = [];
+  for (const d of DIMENSIONS) {
+    states[d.key] = dims[d.key] ? dims[d.key].state : 50;
+    if (dims[d.key] && !dims[d.key].inactive) activeKeys.push(d.key);
+  }
 
-  const lv = characterLevel(tierStates, ACTIVE_DIMENSIONS);
+  const lv = characterLevel(tierStates, activeKeys);
   const intSum = intSummary(state.readings);
   const intDetail = intState(state.readings);
 
   const cards = DIMENSIONS.map((d) => {
-    const inactive = !ACTIVE_DIMENSIONS.includes(d.key);
+    const inactive = !activeKeys.includes(d.key);
     const ts = tierStates[d.key] || { tier: 0, progress: 0 };
     return {
       key: d.key,
@@ -109,7 +115,7 @@ function derive(state, today) {
       progress: Math.round(ts.progress),
       inactive,
       confidence: dims[d.key] ? dims[d.key].confidence : 0,
-      action: d.key === 'VIT' ? 'sync' : d.key === 'INT' ? 'log' : 'none',
+      action: d.key === 'VIT' ? 'sync' : d.key === 'INT' ? 'log' : 'todo',
     };
   });
 
@@ -127,17 +133,19 @@ function derive(state, today) {
     today: t,
     level: lv,
     levelText: levelLabel(lv),
-    balance: balance(states, ACTIVE_DIMENSIONS),
+    balance: balance(states, activeKeys),
     cards,
     radar: DIMENSIONS.map((d) => ({
       key: d.key,
       name: d.name,
       value: states[d.key],
       color: d.color,
-      inactive: !ACTIVE_DIMENSIONS.includes(d.key),
+      inactive: !activeKeys.includes(d.key),
     })),
     states,
     tiers: tierStates,
+    activeKeys,
+    todayTasks: tasks.summary(state, t),
     vital: {
       state: dims.VIT.state,
       confidence: dims.VIT.confidence,

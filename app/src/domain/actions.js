@@ -9,6 +9,7 @@ const {
   intState,
 } = require('./intEngine');
 const { buildBaseline, settleWeek, vitalsState } = require('./vitEngine');
+const tasks = require('./tasks');
 const { INT_CONFIG, NEUTRAL_STATE } = require('./formulas');
 const { themeById } = require('./themes');
 const { todayStr, startOfWeek, addDays } = require('./dates');
@@ -31,6 +32,9 @@ function emptyState() {
     vitalWeeks: {},
     // 数据来源设备（Android 的「连接设备管理」用；iOS 不显示）
     devices: { list: [] },
+    // 打卡 / 待办：任务定义 + 完成记录（append-only，进度由记录重算出来）
+    tasks: [],
+    taskLog: [],
     // 元信息
     sync: {
       provider: 'none',
@@ -48,15 +52,19 @@ function clone(state) {
 }
 
 function weekUsedExp(state, weekStart) {
-  return (state.readingLog || [])
-    .filter((l) => l.date >= weekStart && l.date <= addDays(weekStart, 6))
+  const end = addDays(weekStart, 6);
+  const read = (state.readingLog || [])
+    .filter((l) => l.date >= weekStart && l.date <= end)
     .reduce((s, l) => s + (l.exp || 0), 0);
+  // 学识同一份额度：INT 的打卡/待办入账也要算进来
+  return read + tasks.expBetween(state, 'INT', weekStart, end);
 }
 
 function dayUsedExp(state, date) {
-  return (state.readingLog || [])
+  const read = (state.readingLog || [])
     .filter((l) => l.date === date)
     .reduce((s, l) => s + (l.exp || 0), 0);
+  return read + tasks.expBetween(state, 'INT', date, date);
 }
 
 /**
@@ -195,16 +203,33 @@ function settleAllPendingWeeks(prev, today) {
   return { state, settledWeeks: done };
 }
 
-/** 六维状态快照：未接入的维度不做假分 */
+/**
+ * 六维状态快照。
+ * VIT / INT 由体征与阅读算出；EFF / SOC / FIN / PSY 没有传感器可读，
+ * 有打卡/待办记录时给出「近 7 天完成次数」的低置信度估算，没记录就还是中性 50 + inactive。
+ */
 function dimensionStates(state, today) {
-  const vit = vitalsState(vitalRows(state), state.baseline, today);
+  const t = today || todayStr();
+  const vit = vitalsState(vitalRows(state), state.baseline, t);
   const int = intState(state.readings);
   const out = {
     VIT: { state: vit.state, confidence: vit.confidence, detail: vit },
     INT: { state: int.state, confidence: int.confidence, detail: int },
   };
   for (const key of ['EFF', 'SOC', 'FIN', 'PSY']) {
-    out[key] = { state: NEUTRAL_STATE, confidence: 0, detail: null, inactive: true };
+    if (tasks.taskActive(state, key)) {
+      out[key] = {
+        state: tasks.taskStateOf(state, key, t),
+        confidence: tasks.ESTIMATE_CONFIDENCE,
+        detail: {
+          kind: 'task',
+          count7: tasks.countInWindow(state, key, t),
+          credit: tasks.creditOf(state, key),
+        },
+      };
+    } else {
+      out[key] = { state: NEUTRAL_STATE, confidence: 0, detail: null, inactive: true };
+    }
   }
   return out;
 }

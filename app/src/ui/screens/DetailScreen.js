@@ -7,9 +7,11 @@ const { useAppState, store } = require('../useAppState');
 const { stageFor } = require('../../domain/paths');
 const { LINES, TOTAL_MINUTES, THEMES } = require('../../domain/themes');
 const { dimByKey } = require('../../domain/dimensions');
+const tasks = require('../../domain/tasks');
+const { todayStr } = require('../../domain/dates');
 const { vitWeekRows, fmt } = require('../../store/selectors');
 
-function DetailScreen({ dimKey, onClose, onGoStudy }) {
+function DetailScreen({ dimKey, onClose, onGoStudy, onGoToday }) {
   const { view, app, busy } = useAppState();
   const key = dimKey || 'VIT';
   const dim = dimByKey(key) || { name: '未知', color: C.text2 };
@@ -52,7 +54,8 @@ function DetailScreen({ dimKey, onClose, onGoStudy }) {
 
         {key === 'VIT' ? <VitalBlock app={app} view={view} /> : null}
         {key === 'INT' ? <IntelBlock view={view} onGoStudy={onGoStudy} /> : null}
-        {card && card.inactive ? <InactiveBlock dimKey={key} /> : null}
+        {key !== 'VIT' && key !== 'INT' && card && !card.inactive ? <TaskBlock app={app} view={view} dimKey={key} /> : null}
+        {card && card.inactive ? <InactiveBlock dimKey={key} onGoToday={onGoToday} /> : null}
 
         {stage ? (
           <View>
@@ -78,6 +81,11 @@ function DetailScreen({ dimKey, onClose, onGoStudy }) {
         {key === 'INT' ? (
           <Pressable style={styles.primary} onPress={() => onGoStudy && onGoStudy()}>
             <Text style={styles.primaryText}>去记录阅读</Text>
+          </Pressable>
+        ) : null}
+        {key !== 'VIT' && key !== 'INT' ? (
+          <Pressable style={styles.primary} onPress={() => onGoToday && onGoToday()}>
+            <Text style={styles.primaryText}>去今日打卡</Text>
           </Pressable>
         ) : null}
       </ScrollView>
@@ -181,14 +189,38 @@ function IntelBlock({ view, onGoStudy }) {
   );
 }
 
-function InactiveBlock({ dimKey }) {
+/** EFF/SOC/FIN/PSY：打卡/待办驱动的维度（状态按近 7 天完成次数估算） */
+function TaskBlock({ app, view, dimKey }) {
+  if (!app || !view) return null;
+  const today = view.today || todayStr();
+  const count7 = tasks.countInWindow(app, dimKey, today);
+  const credit = tasks.creditOf(app, dimKey);
+  return (
+    <View>
+      <SectionTitle right={'近 7 天 ' + count7 + ' 次'}>打卡估算</SectionTitle>
+      <View style={styles.pathBox}>
+        <Text style={styles.pathGoal}>
+          这一维没有可读的传感器数据，状态按最近 7 天完成的任务数估算（置信度低），只作参考。
+          {'\n'}进度来自打卡 / 待办累计入账：共 {credit} 进度。
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+function InactiveBlock({ dimKey, onGoToday }) {
   const names = { EFF: '效率', SOC: '社交', FIN: '财务', PSY: '心理' };
   return (
     <View style={styles.pathBox}>
       <Text style={styles.pathGoal}>
-        {names[dimKey] || dimKey} 维还没接入数据源。MVP 只做了体能（自动）和学识（手动）两条线，
-        其余四维等这两个跑顺了再接——现在给一个假分数没有意义。
+        {names[dimKey] || dimKey} 维还没有打卡 / 待办记录。
+        去「今日」添加一条挂在这个维度上的习惯或待办，完成一次就会接入——状态按最近 7 天完成次数估算，进度按完成的进度累加。
       </Text>
+      {onGoToday ? (
+        <Pressable onPress={onGoToday} style={{ marginTop: S.sm }}>
+          <Text style={{ color: C.accent, fontSize: 11.5 }}>去「今日」添加任务 ›</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }

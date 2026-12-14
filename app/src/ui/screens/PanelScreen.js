@@ -38,6 +38,9 @@ function PanelScreen({ navigation }) {
       store.syncHealth(21);
     } else if (card.key === 'INT') {
       navigation.navigate('Study');
+    } else {
+      // EFF / SOC / FIN / PSY：加任务 → 去「今日」打卡
+      navigation.navigate('Today');
     }
   };
 
@@ -131,6 +134,10 @@ function PanelScreen({ navigation }) {
             onGoStudy={() => {
               setDetailKey(null);
               navigation.navigate('Study');
+            }}
+            onGoToday={() => {
+              setDetailKey(null);
+              navigation.navigate('Today');
             }}
           />
         </SafeAreaView>

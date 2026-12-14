@@ -1,4 +1,4 @@
-﻿# 人生面板 · LifePanel
+# 人生面板 · LifePanel
 
 > 把人生的六个维度量化成可成长的属性，像 RPG 一样打怪升级。
 
@@ -14,6 +14,13 @@ LifePanel 是一个 **React Native** 写的个人成长面板：六维雷达图 
 
 ## 功能
 
+- **今日 · 打卡 / 待办**（任务结构借鉴 [BetterLifeApp](https://github.com/llzx373/BetterLifeApp)）
+  - 每日习惯（按天打卡、连续天数）+ 一次性待办（截止日、逾期提示、已完成分组）
+  - 每条任务挂在六维之一上：**完成一次给对应维度加进度** +2 / +4 / +6（轻 / 标准 / 深），标题自定
+  - 点任务 = 完成 / 取消完成（进度实时重算），长按 = 删除
+  - 上限：每个维度每日 12 / 每周 55；体能有设备兜底口径（每日 6 / 每周 24）；学识与阅读共用同一份额度
+  - 打卡 / 待办会让效率 / 社交 / 财务 / 心理从「未开始」接入：状态按近 7 天完成次数做低置信度估算，
+    进度按累计入账叠加到该维的 tier / progress
 - **面板**
   - 六维雷达图，可在「状态（现在有多强）/ 进度（离下一阶多远）」之间切换
   - 角色等级、均衡度、已接入天数
@@ -35,9 +42,9 @@ LifePanel 是一个 **React Native** 写的个人成长面板：六维雷达图 
 
 | 项目 | 状态 |
 | --- | --- |
-| 逻辑单测 | ✅ `npm test`，71 条（43 基础 + 设备 18 + 阅读 10） |
+| 逻辑单测 | ✅ `npm test`，88 条（43 基础 + 设备 18 + 阅读 10 + 打卡/待办 17） |
 | Android 构建 | ✅ `assembleDebug` 通过（RN 0.75.4，arm64-v8a） |
-| Android 运行 | ✅ 真机验证：面板 / 学识（含阅读器）/ 我的 均可打开 |
+| Android 运行 | ✅ 真机验证：面板 / 今日（打卡 / 待办）/ 学识（含阅读器）/ 我的 均可打开 |
 | iOS | ⚠️ 适配器与界面已写，但仓库尚未包含 `ios/` 原生工程，未在真机验证（见下文「iOS」） |
 | 健康数据 · Android | ⚠️ Google Fit 原生链接在本项目中被关闭（原因见下），设备管理目前只能「登记」 |
 | 健康数据 · iOS | 代码已就绪（HealthKit 只读），待 iOS 工程生成后在 Mac 上验证 |
@@ -77,13 +84,13 @@ LifePanel 是一个 **React Native** 写的个人成长面板：六维雷达图 
 .
 ├─ app/                     # React Native 应用（当前主版本）
 │  ├─ src/
-│  │  ├─ domain/            # 纯逻辑：六维、书单、结算引擎、设备模型
+│  │  ├─ domain/            # 纯逻辑：六维、书单、结算引擎、设备模型、打卡/待办
 │  │  ├─ data/              # AsyncStorage 读写 + repo 迁移
 │  │  ├─ store/             # 可观察 store + 派生选择器
 │  │  ├─ health/            # HealthKit / Google Fit / 示例数据适配器
 │  │  ├─ ui/                # 主题、图标、组件、页面
-│  │  └─ App.js             # 三个 Tab：面板 / 学识 / 我的
-│  ├─ __tests__/            # node:test 用例（71 条）
+│  │  └─ App.js             # 四个 Tab：面板 / 今日 / 学识 / 我的
+│  ├─ __tests__/            # node:test 用例（88 条）
 │  ├─ android/              # Android 原生工程
 │  ├─ scripts/              # postinstall 补丁（见「踩坑记录」）
 │  ├─ package.json
@@ -108,7 +115,7 @@ LifePanel 是一个 **React Native** 写的个人成长面板：六维雷达图 
 ```bash
 cd app
 npm install            # 会执行 postinstall 补丁
-npm test               # 71 条逻辑单测（不到 1 秒）
+npm test               # 88 条逻辑单测（不到 1 秒）
 
 npm start              # 终端 A：启动 Metro
 npm run android        # 终端 B：构建并安装到 Android 设备
@@ -192,4 +199,7 @@ open LifePanel.xcworkspace          # 打开 .xcworkspace，不是 .xcodeproj
 - Android 真实健康数据：接入 **Health Connect** 适配器（`src/health/` 下新增一个文件并改 `provider()` 即可）；
 - iOS：补 `ios/` 工程，真机验证 HealthKit；
 - 换设备后的基线重校准（`baseline` 记录 `device_id/device_type`）尚未实现；
-- AI 出题 / 任务系统 / 周报等见技术方案路线图，尚未开工。
+- 打卡 / 待办目前是轻量版：没有「请假 / 补签卡」、没有提醒和桌面组件；EFF / SOC / FIN / PSY 的状态是
+  按近 7 天完成次数做的低置信度估算（进度与上限按设计规范结算），不是传感器口径；
+- 借鉴自 BetterLifeApp 的其他功能（AI 问答、番茄钟专注计时、统计周报、通知提醒、备份导出）尚未搬过来；
+- AI 出题 / 任务推荐 / 周报等见技术方案路线图，尚未开工。
