@@ -15,7 +15,8 @@ app/
 │  ├─ data/                  # AsyncStorage 读写 + repo 迁移/补算
 │  ├─ store/                 # 可观察 store + selectors
 │  ├─ health/                # healthkit / googlefit / mock 适配器 + index 选择
-│  └─ ui/                    # theme / icons / components / screens
+│  └─ ui/                    # theme / icons / components / screens（含 ReaderScreen 阅读器）
+├─ assets/book/              # 《高性价比人生指南》35 章 Markdown 原文（CC BY 4.0）
 ├─ __tests__/                # node:test 用例
 ├─ android/                  # Android 原生工程
 ├─ scripts/                  # postinstall 补丁
@@ -29,7 +30,7 @@ app/
 | --- | --- |
 | `npm start` | 启动 Metro（8081） |
 | `npm run android` | 构建并安装到 Android 设备 / 模拟器 |
-| `npm test` | `node --test`，跑逻辑单测（61 条） |
+| `npm test` | `node --test`，跑逻辑单测（71 条） |
 | `npm run bundle` | 打一个 release 的 Android JS bundle 到 `_build/`（需先建 `_build` 目录） |
 | `npm run ios` / `npm run pods` | 需要先在 Mac 上补出 `ios/` 工程（见根 README） |
 

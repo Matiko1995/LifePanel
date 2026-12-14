@@ -9,6 +9,7 @@
     "pods": "cd ios && pod install && cd ..",
     "bundle": "node node_modules/react-native/cli.js bundle --entry-file index.js --platform android --dev false --bundle-output _build/index.android.bundle --assets-dest _build/assets",
     "test": "node --test",
+    "gen:book": "node scripts/gen-book-text.js",
     "postinstall": "node scripts/patch-svg-codegen.js && node scripts/patch-cli-nonascii-path.js"
   },
   "dependencies": {

@@ -4,18 +4,18 @@ const int = require('../src/domain/intEngine');
 const { INT_CONFIG } = require('../src/domain/formulas');
 const { THEMES, LINES, TOTAL_MINUTES } = require('../src/domain/themes');
 
-test('书单骨架：34 个章节，覆盖三条线', () => {
-  assert.strictEqual(THEMES.length, 34);
+test('书单骨架：35 个章节，覆盖三条线', () => {
+  assert.strictEqual(THEMES.length, 35);
   assert.deepStrictEqual(
     THEMES.map((t) => t.no),
-    Array.from({ length: 34 }, (_, i) => i + 1)
+    Array.from({ length: 35 }, (_, i) => i + 1)
   );
   const counts = {};
   for (const l of LINES) counts[l.key] = THEMES.filter((t) => t.line === l.key).length;
   assert.strictEqual(counts.invest, 6);
   assert.strictEqual(counts.code, 4);
-  assert.strictEqual(counts.general, 24);
-  assert.strictEqual(counts.invest + counts.code + counts.general, 34);
+  assert.strictEqual(counts.general, 25);
+  assert.strictEqual(counts.invest + counts.code + counts.general, 35);
   assert.ok(TOTAL_MINUTES > 2000, '全书估算时长应在 2000 分钟以上，实际 ' + TOTAL_MINUTES);
 });
 

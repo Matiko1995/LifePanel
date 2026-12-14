@@ -44,12 +44,14 @@ function SettingsScreen() {
           <Text style={styles.rowLabel}>《{BOOK.title}》</Text>
           <Text style={styles.hint}>
             作者 {BOOK.author} · {BOOK.license}
-            {'\n'}34 个章节 → 34 个主题，共约 {Math.round(TOTAL_MINUTES / 60)} 小时。
+            {'\n'}{THEMES.length} 个章节 → {THEMES.length} 个主题，共约 {Math.round(TOTAL_MINUTES / 60)} 小时。
             {'\n'}
             {LINES.map((l) => l.name + ' ' + THEMES.filter((t) => t.line === l.key).length + ' 篇').join(' · ')}
           </Text>
           <Text style={styles.hint}>仓库：{BOOK.repo}</Text>
-          <Text style={styles.hint}>本 App 只引用章节标题与链接，不在本地存正文。</Text>
+          <Text style={styles.hint}>
+            正文按 CC BY 4.0 随包离线提供，正文未改动，只做排版适配；阅读与进度记录都在本机。
+          </Text>
         </View>
 
         <SectionTitle>关于</SectionTitle>

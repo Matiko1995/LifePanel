@@ -4,16 +4,20 @@ const { SafeAreaView } = require('react-native-safe-area-context');
 const { C, S, R } = require('../theme');
 const { ProgressBar } = require('../components/ui');
 const LogSheet = require('../components/LogSheet');
+const ReaderScreen = require('./ReaderScreen');
 const { useAppState, store } = require('../useAppState');
 const { LINES, THEMES, TOTAL_MINUTES, BOOK } = require('../../domain/themes');
 
 /**
- * 学识书单：34 个章节就是 34 个"主题"。
- * 每条显示已读进度 + 自评星级，点开即记录。
+ * 学识书单：35 个章节就是 35 个"主题"。
+ * 点一篇 → 打开阅读器读正文；点右侧 ☆ → 直接记录时长 + 自评。
+ * （阅读器底部的「记下这次阅读」也会走同一个记录弹层，时间按阅读器计时预填。）
  */
 function StudyScreen() {
   const { view, app } = useAppState();
-  const [active, setActive] = React.useState(null);
+  const [active, setActive] = React.useState(null); // 记录弹层的主题
+  const [activeMinutes, setActiveMinutes] = React.useState(undefined); // 预填分钟
+  const [reading, setReading] = React.useState(null); // 正在读的主题
 
   const readings = (app && app.readings) || {};
   const sections = LINES.map((l) => ({
@@ -23,6 +27,45 @@ function StudyScreen() {
 
   const readMin = view ? view.intel.summary.readMin : 0;
   const finished = view ? view.intel.summary.finished : 0;
+
+  const openRecord = (theme, minutes) => {
+    setActiveMinutes(minutes);
+    setActive(theme);
+  };
+
+  const logSheet = (
+    <LogSheet
+      visible={!!active}
+      theme={active}
+      initialMinutes={activeMinutes}
+      onClose={() => {
+        setActive(null);
+        setActiveMinutes(undefined);
+      }}
+      onSubmit={async ({ minutes, rating }) => {
+        const theme = active;
+        setActive(null);
+        setActiveMinutes(undefined);
+        await store.recordReading({ themeId: theme.id, minutes, rating });
+      }}
+    />
+  );
+
+  // 阅读器占满整页（不走 Modal，避免和记录弹层叠两层 Modal）
+  if (reading) {
+    return (
+      <>
+        <ReaderScreen
+          key={reading.id}
+          theme={reading}
+          onClose={() => setReading(null)}
+          onNavigate={(t) => setReading(t)}
+          onRecord={(minutes) => openRecord(reading, minutes)}
+        />
+        {logSheet}
+      </>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.root} edges={['top']}>
@@ -59,7 +102,7 @@ function StudyScreen() {
           const r = readings[item.id];
           const done = r ? Math.min(1, (r.minutes || 0) / item.minutes) : 0;
           return (
-            <Pressable style={styles.row} onPress={() => setActive(item)}>
+            <Pressable style={styles.row} onPress={() => setReading(item)}>
               <View style={styles.noWrap}>
                 <Text style={styles.no}>{String(item.no).padStart(2, '0')}</Text>
               </View>
@@ -77,30 +120,23 @@ function StudyScreen() {
                   </Text>
                 </View>
               </View>
-              <Text style={[styles.rating, r && r.rating ? styles.ratingOn : null]}>
-                {r && r.rating ? '★'.repeat(r.rating) : '☆'}
-              </Text>
+              <Pressable style={styles.rateBtn} hitSlop={8} onPress={() => openRecord(item)}>
+                <Text style={[styles.rating, r && r.rating ? styles.ratingOn : null]}>
+                  {r && r.rating ? '★'.repeat(r.rating) : '☆'}
+                </Text>
+              </Pressable>
             </Pressable>
           );
         }}
         ListFooterComponent={
           <Text style={styles.footer}>
-            书单骨架来自《{BOOK.title}》（{BOOK.author}，{BOOK.license}）。
-            {'\n'}只引用章节标题与链接，不在本地存正文。
+            正文来自《{BOOK.title}》（{BOOK.author}，CC BY 4.0），按章节离线打包，正文未改动，只做排版适配。
+            {'\n'}点一篇开始阅读；点右侧 ☆ 可以直接记录这次读到哪、读懂了多少。
           </Text>
         }
       />
 
-      <LogSheet
-        visible={!!active}
-        theme={active}
-        onClose={() => setActive(null)}
-        onSubmit={async ({ minutes, rating }) => {
-          const theme = active;
-          setActive(null);
-          await store.recordReading({ themeId: theme.id, minutes, rating });
-        }}
-      />
+      {logSheet}
     </SafeAreaView>
   );
 }
@@ -128,7 +164,8 @@ const styles = StyleSheet.create({
   rowTitle: { color: '#CFD8E6', fontSize: 13 },
   rowMeta: { flexDirection: 'row', alignItems: 'center', marginTop: 5 },
   rowMin: { fontSize: 9, color: '#4A566B', fontVariant: ['tabular-nums'] },
-  rating: { fontSize: 11, color: '#2A3444', marginLeft: S.sm, width: 54, textAlign: 'right' },
+  rateBtn: { marginLeft: S.sm, width: 54, paddingVertical: 6, alignItems: 'flex-end' },
+  rating: { fontSize: 11, color: '#2A3444', textAlign: 'right' },
   ratingOn: { color: C.warn },
   footer: { color: '#3E4A5E', fontSize: 9.5, lineHeight: 16, padding: S.lg },
 });
