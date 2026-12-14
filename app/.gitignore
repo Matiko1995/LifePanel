@@ -1,0 +1,18 @@
+node_modules/
+android/.gradle/
+android/build/
+android/app/build/
+android/app/.cxx/
+android/local.properties
+ios/Pods/
+ios/build/
+.DS_Store
+.bundle/
+
+_build/
+*.log
+*.iml
+.idea/
+
+# 注意：不要忽略 *.keystore —— gradle 的 debug 签名（debug 和 release 构建都用）
+# 依赖 android/app/debug.keystore，它需要入库。

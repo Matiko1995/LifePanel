@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>人生数值模拟器 · 界面原型 v1.0</title>
+<style>
+  :root{
+    --bg:#0B0E14; --surface:#141922; --elevated:#1B2230;
+    --border:#232C3A; --border-strong:#33405A;
+    --text:#E8EDF5; --text2:#8C9AB0; --text3:#5A677D;
+    --accent:#4C8DFF; --warn:#FFC247; --ok:#2FD07B;
+  }
+  *{box-sizing:border-box; -webkit-font-smoothing:antialiased}
+  html,body{margin:0;height:100%}
+  body{
+    background:
+      radial-gradient(900px 500px at 50% -10%, #16202f 0%, transparent 60%),
+      radial-gradient(700px 400px at 100% 100%, #121a26 0%, transparent 55%),
+      #06080c;
+    color:var(--text);
+    font-family:"PingFang SC","Microsoft YaHei","Source Han Sans SC","HarmonyOS Sans SC",system-ui,sans-serif;
+    display:flex; flex-direction:column; align-items:center;
+    padding:40px 24px 72px; gap:28px; min-height:100%;
+  }
+  .page-head{text-align:center; max-width:720px}
+  .page-head h1{font-size:20px;font-weight:600;margin:0 0 8px;letter-spacing:.5px}
+  .page-head p{margin:0;font-size:13px;color:var(--text2);line-height:1.7}
+  .page-head b{color:var(--text);font-weight:500}
+
+  .stage{display:flex;gap:56px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
+  .col{display:flex;flex-direction:column;gap:14px;align-items:center}
+  .cap{font-size:12px;color:var(--text3);letter-spacing:.3px}
+  .cap b{color:var(--text2);font-weight:500}
+
+  /* ---------- 设备 ---------- */
+  .phone{
+    width:390px;height:844px;border-radius:44px;flex:none;position:relative;
+    background:var(--bg);border:1px solid #2a3444;overflow:hidden;
+    display:flex;flex-direction:column;
+    box-shadow:0 40px 120px -20px rgba(0,0,0,.85), inset 0 0 0 1px rgba(255,255,255,.025);
+  }
+  .phone::before{
+    content:"";position:absolute;inset:0;pointer-events:none;z-index:5;
+    background:
+      repeating-linear-gradient(0deg, rgba(255,255,255,.014) 0 1px, transparent 1px 3px),
+      linear-gradient(180deg, rgba(76,141,255,.05), transparent 22%);
+  }
+  .statusbar{
+    height:44px;flex:none;display:flex;align-items:center;justify-content:space-between;
+    padding:0 26px;font-size:12px;font-weight:600;letter-spacing:.3px;color:var(--text);
+    position:relative;z-index:6;
+  }
+  .statusbar .dots{display:flex;gap:4px;align-items:center}
+  .statusbar .dots i{width:4px;height:4px;border-radius:50%;background:#8C9AB0;display:block}
+  .screen{flex:1;overflow-y:auto;overflow-x:hidden;padding:0 18px 14px;scrollbar-width:none}
+  .screen::-webkit-scrollbar{display:none}
+
+  /* ---------- 顶栏 ---------- */
+  .topbar{display:flex;align-items:baseline;justify-content:space-between;padding:2px 2px 8px}
+  .topbar h2{font-size:18px;font-weight:600;margin:0;letter-spacing:.4px}
+  .sync{font-size:10px;color:var(--text3);display:flex;align-items:center;gap:4px}
+  .sync i{width:5px;height:5px;border-radius:50%;background:var(--ok);box-shadow:0 0 6px var(--ok)}
+
+  /* ---------- Hero ---------- */
+  .hero{
+    border:1px solid var(--border);border-radius:16px;padding:7px 13px;
+    background:linear-gradient(160deg,#161d29 0%, #12171f 100%);
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+  }
+  .hero-l{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .lvrow{display:flex;align-items:center;gap:8px}
+  .lv{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+  .kernel{font-size:10px;color:var(--text3);border:1px solid var(--border);border-radius:999px;padding:1px 6px}
+  .titles{font-size:11px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .titles em{font-style:normal;color:var(--text)}
+  .hero-r{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
+  .expnow{font-size:9.5px;color:#5A677D;letter-spacing:.2px}
+  .expnow b{color:var(--accent);font-weight:600;font-variant-numeric:tabular-nums}
+  .streak{
+    font-size:11px;color:var(--warn);background:rgba(255,194,71,.1);
+    border:1px solid rgba(255,194,71,.28);border-radius:999px;padding:4px 9px;
+    white-space:nowrap;flex:none;
+  }
+
+  /* ---------- 雷达图 ---------- */
+  .radar-wrap{position:relative;height:232px;margin:0}
+  svg#radar{width:100%;height:100%;display:block;overflow:visible}
+  .ring{fill:none;stroke:#242e3d;stroke-width:1}
+  .ring.out{stroke:#39465c}
+  .axis{stroke:#243044;stroke-width:1;stroke-dasharray:2 4}
+  .shape{fill:rgba(76,141,255,.13);stroke:#8FB6FF;stroke-width:1.6;stroke-linejoin:round;filter:url(#glow)}
+  .vdot{stroke:#0B0E14;stroke-width:1.5}
+  .axlbl{font-size:12.5px;fill:#8C9AB0;font-family:inherit}
+  .axval{font-size:13px;font-weight:700;font-family:ui-monospace,Menlo,monospace}
+  .ctr-lbl{font-size:10px;fill:#5A677D;letter-spacing:.6px}
+  .ctr-val{font-size:24px;font-weight:700;fill:#E8EDF5;font-variant-numeric:tabular-nums}
+  .ctr-unit{font-size:9.5px;fill:#5A677D;letter-spacing:1px}
+
+  /* ---------- 分段控件 ---------- */
+  .seg{display:flex;background:#0F141C;border:1px solid var(--border);border-radius:9px;padding:3px;gap:3px;margin:4px 0 6px}
+  .seg button{
+    flex:1;background:none;border:0;color:var(--text3);font-size:11.5px;padding:6px 0;
+    border-radius:6px;cursor:pointer;font-family:inherit;transition:.2s;letter-spacing:.3px;
+  }
+  .seg button.on{background:var(--elevated);color:var(--text);box-shadow:0 0 0 1px var(--border-strong) inset}
+  .seg span.hint{font-size:10px;color:#4a566b;align-self:center;padding:0 8px;flex:none}
+
+  /* ---------- Buff ---------- */
+  .buffs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+  .buffs::-webkit-scrollbar{display:none}
+  .buff{
+    display:inline-flex;align-items:center;gap:4px;flex:none;
+    font-size:10px;color:#cdd7e6;border:1px solid rgba(76,141,255,.3);
+    background:rgba(76,141,255,.09);border-radius:999px;padding:2px 7px;
+  }
+  .buff.c2{color:#e8d9ff;border-color:rgba(169,107,255,.35);background:rgba(169,107,255,.1)}
+  .buff b{font-weight:600;color:#fff}
+
+  /* ---------- 体征条 ---------- */
+  .vitals{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:6px 0 0;
+    border:1px solid var(--border);border-radius:12px;padding:6px 9px;background:#111721;
+  }
+  .vital{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .v-lb{display:flex;align-items:center;gap:3px;font-size:9px;color:#5A677D;letter-spacing:.2px;white-space:nowrap}
+  .v-ic{width:11px;height:11px;stroke:#FF6752;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;opacity:.95}
+  .v-num{font-size:15.5px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.4px;line-height:1.15;white-space:nowrap}
+  .v-num em{font-style:normal;font-size:8.5px;font-weight:500;color:#5A677D;margin-left:1px;letter-spacing:0}
+  .v-dt{font-size:8.5px;color:#4a566b;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .v-dt.g{color:var(--ok)}
+  .v-dt.b{color:#8C9AB0}
+
+  /* ---------- 体征明细行（详情页） ---------- */
+  .advice{margin-top:7px;font-size:10.5px;line-height:1.55;color:#7f8ca0;display:flex;gap:5px}
+  .advice i{font-style:normal;color:var(--c);flex:none}
+  .vrow{display:flex;align-items:center;gap:8px;font-size:11.5px;padding:4px 0;color:#cfd8e6}
+  .vrow .vn{width:52px;flex:none;color:#8C9AB0;font-size:11px}
+  .vrow .vv{flex:1;font-variant-numeric:tabular-nums;color:#7f8ca0}
+  .vrow .vv b{color:var(--text);font-weight:600}
+  .vrow .vd{flex:none;font-size:10px;font-variant-numeric:tabular-nums;color:#4a566b;min-width:46px;text-align:right}
+  .vrow .vd.g{color:var(--ok)}
+  .wline{margin-top:8px;font-size:9.5px;color:#5A677D;display:flex;align-items:baseline;gap:6px}
+  .wline b{color:var(--c);font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}
+  .wline span{color:#4a566b}
+
+  /* ---------- 属性卡 ---------- */
+  .sec-title{font-size:10.5px;color:var(--text3);letter-spacing:1.2px;margin:8px 2px 5px;display:flex;justify-content:space-between}
+  .sec-title span:last-child{letter-spacing:0;color:#4a566b}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .card{
+    position:relative;border:1px solid var(--border);border-radius:12px;padding:5px 10px 6px;
+    background:#121821;cursor:pointer;transition:transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+  }
+  .card:hover{transform:translateY(-1px);border-color:var(--border-strong)}
+  .card.active{border-color:var(--c);box-shadow:0 0 0 1px var(--c) inset,0 0 26px -8px var(--c)}
+  .card-top{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+  .ic-wrap{
+    width:20px;height:20px;border-radius:6px;display:grid;place-items:center;flex:none;
+    background:color-mix(in srgb, var(--c) 16%, transparent);
+  }
+  .ic{width:13px;height:13px;stroke:var(--c);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .cname{font-size:12px;color:#cfd8e6;letter-spacing:.3px}
+  .ctier{margin-left:auto;font-size:9.5px;color:var(--c);opacity:.85;white-space:nowrap}
+  .card-mid{display:flex;align-items:baseline;gap:5px}
+  .cval{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.5px;line-height:1}
+  .delta{font-size:9.5px;font-variant-numeric:tabular-nums}
+  .delta.up{color:var(--ok)} .delta.down{color:#8C9AB0} .delta.flat{color:#4a566b}
+  .card-foot{display:flex;align-items:center;gap:6px;margin-top:4px}
+  .bar{flex:1;height:3px;border-radius:2px;background:#1c2532;overflow:hidden}
+  .bar>i{display:block;height:100%;border-radius:2px;background:var(--c);box-shadow:0 0 8px -2px var(--c);transition:width .5s cubic-bezier(.2,.8,.2,1)}
+  .pct{font-size:9px;color:#4a566b;font-variant-numeric:tabular-nums;flex:none}
+  .cact{
+    margin-left:auto;width:20px;height:20px;flex:none;border-radius:6px;position:relative;
+    border:1px solid var(--border);background:#0F141C;color:var(--c);
+    font-family:inherit;font-size:13px;line-height:1;display:grid;place-items:center;
+    cursor:pointer;padding:0;transition:border-color .16s, background .16s;
+  }
+  .cact::after{content:"";position:absolute;inset:-12px;border-radius:10px}
+  .cact:hover{border-color:var(--c);background:color-mix(in srgb, var(--c) 14%, transparent)}
+  .cact:active{transform:scale(.94)}
+  .card-mid .ctier{margin-left:auto}
+
+  .flag{position:absolute;top:-7px;left:50%;transform:translateX(-50%);font-size:8.5px;background:var(--warn);color:#20180a;font-weight:700;border-radius:3px;padding:1px 4px;letter-spacing:.5px}
+
+  /* ---------- 今日入口 ---------- */
+  .today{
+    display:flex;align-items:center;justify-content:space-between;margin-top:7px;
+    border:1px solid var(--border);border-radius:12px;padding:8px 13px;background:#111721;
+  }
+  .today-l{display:flex;align-items:center;gap:8px;font-size:12px;color:#cfd8e6}
+  .today-l b{color:var(--accent);font-weight:600}
+  .today-r{font-size:11px;color:var(--text3)}
+  .dots3{display:flex;gap:3px}
+  .dots3 i{width:5px;height:5px;border-radius:50%;background:#2b3546;display:block}
+  .dots3 i.on{background:var(--accent);box-shadow:0 0 6px var(--accent)}
+
+  /* ---------- Tabbar ---------- */
+  .tabbar{
+    flex:none;height:66px;border-top:1px solid var(--border);background:rgba(13,17,24,.94);
+    display:grid;grid-template-columns:repeat(4,1fr);align-items:center;position:relative;z-index:6;
+    padding-bottom:6px;backdrop-filter:blur(10px);
+  }
+  .tab{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:9.5px;color:#4a566b;letter-spacing:.3px}
+  .tab svg{width:19px;height:19px;stroke:#4a566b;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .tab.on{color:var(--text)} .tab.on svg{stroke:var(--text)}
+  .tbadge{
+    position:absolute;top:-3px;left:calc(50% + 7px);
+    background:var(--accent);color:#fff;font-size:8px;font-weight:700;
+    border-radius:999px;min-width:13px;height:13px;line-height:13px;padding:0 3px;
+    text-align:center;box-shadow:0 0 0 2px #0B0E14;
+  }
+
+  /* ---------- 记录 Sheet ---------- */
+  .sheet-mask{position:absolute;inset:0;background:rgba(4,6,10,.72);opacity:0;pointer-events:none;
+    transition:opacity .26s;z-index:19}
+  .sheet-mask.on{opacity:1;pointer-events:auto}
+  .sheet{
+    position:absolute;left:0;right:0;bottom:0;z-index:20;
+    background:#161C26;border-top:1px solid var(--border-strong);border-radius:18px 18px 0 0;
+    padding:14px 18px 20px;transform:translateY(112%);
+    transition:transform .3s cubic-bezier(.2,.8,.2,1);
+    box-shadow:0 -18px 44px rgba(0,0,0,.65);
+  }
+  .sheet.on{transform:translateY(0)}
+  .sheet-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .sheet-hd span{font-size:14px;font-weight:600;letter-spacing:.3px}
+  .sheet-x{background:none;border:0;color:#5A677D;font-size:15px;cursor:pointer;font-family:inherit;padding:2px 4px}
+  .sheet-chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{
+    display:flex;align-items:center;gap:7px;border:1px solid var(--border-strong);
+    background:#121821;color:#E8EDF5;font-family:inherit;font-size:12.5px;
+    padding:9px 12px;border-radius:10px;cursor:pointer;transition:.16s;
+  }
+  .chip:hover{border-color:#7FA9FF;background:#16202e;transform:translateY(-1px)}
+  .chip em{font-style:normal;font-size:10px;color:var(--ok);font-variant-numeric:tabular-nums}
+  .sheet-hint{margin-top:12px;font-size:10px;color:#4a566b}
+  .toast{
+    position:absolute;left:50%;bottom:96px;transform:translate(-50%,10px);z-index:25;
+    background:#1D2635;border:1px solid var(--border-strong);border-radius:999px;
+    padding:8px 15px;font-size:12px;color:#E8EDF5;opacity:0;transition:.25s;
+    white-space:nowrap;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.5);
+  }
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+  @keyframes flashcard{
+    0%{box-shadow:0 0 0 1px var(--c) inset, 0 0 0 0 color-mix(in srgb, var(--c) 60%, transparent)}
+    100%{box-shadow:0 0 0 1px var(--c) inset, 0 0 26px -6px var(--c)}
+  }
+  .card.flash{animation:flashcard .55s ease-out}
+
+  /* ---------- 详情页 ---------- */
+  .nav{display:flex;align-items:center;justify-content:space-between;padding:2px 2px 10px;min-height:34px}
+  .nav-back{display:flex;align-items:center;gap:6px;font-size:16px;font-weight:600;color:var(--text)}
+  .nav-back svg{width:16px;height:16px;stroke:#8C9AB0;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .nav-r{color:var(--text3);font-size:11px}
+  .dhero{
+    border:1px solid var(--border);border-radius:16px;padding:11px;position:relative;overflow:hidden;
+    background:linear-gradient(160deg, color-mix(in srgb, var(--c) 9%, #141922) 0%, #12171f 70%);
+  }
+  .dhero::after{content:"";position:absolute;width:120px;height:120px;right:-30px;top:-50px;border-radius:50%;
+    background:radial-gradient(circle, color-mix(in srgb, var(--c) 22%, transparent), transparent 70%);filter:blur(8px)}
+  .dtier{display:flex;align-items:center;gap:8px;margin-bottom:9px;position:relative}
+  .dtier b{font-size:19px;font-weight:700;letter-spacing:.5px}
+  .tier-no{font-size:9.5px;color:var(--c);border:1px solid color-mix(in srgb,var(--c) 45%,transparent);border-radius:5px;padding:1px 5px}
+  .pending{font-size:9.5px;margin-left:auto;color:var(--warn);background:rgba(255,194,71,.12);border:1px solid rgba(255,194,71,.3);border-radius:5px;padding:2px 6px}
+  .dstate{display:flex;align-items:baseline;gap:8px;position:relative}
+  .dstate .big{font-size:36px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-1.5px}
+  .dstate .lab{font-size:10px;color:var(--text3);letter-spacing:.5px}
+  .dstate .d2{font-size:11px;font-variant-numeric:tabular-nums}
+  .dstate .d2.up{color:var(--ok)} .dstate .d2.down{color:#8C9AB0}
+  .dprog{margin-top:12px;position:relative}
+  .dprog .row{display:flex;justify-content:space-between;font-size:10px;color:var(--text3);margin-bottom:5px;letter-spacing:.3px}
+  .dprog .row b{color:#cfd8e6;font-weight:600;font-variant-numeric:tabular-nums}
+  .pbar{height:6px;border-radius:3px;background:#1a2230;overflow:hidden}
+  .pbar>i{display:block;height:100%;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 65%,#fff 0%),var(--c));box-shadow:0 0 12px -2px var(--c);transition:width .6s cubic-bezier(.2,.8,.2,1)}
+
+  .block{margin-top:6px}
+  .btitle{font-size:11px;color:var(--text3);letter-spacing:1px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}
+  .btitle span:last-child{letter-spacing:0;color:#4a566b;font-size:10px}
+  .exambox{border:1px solid var(--border);border-radius:12px;padding:11px 12px;background:#111721}
+  .exam{display:flex;gap:8px;font-size:11.5px;line-height:1.6;color:#cfd8e6;padding:3px 0}
+  .exam .ck{flex:none;width:13px;height:13px;border-radius:4px;border:1.5px solid #33405A;margin-top:2px;display:grid;place-items:center}
+  .exam.done .ck{background:var(--ok);border-color:var(--ok)}
+  .exam.done .ck::after{content:"";width:6px;height:3px;border-left:1.5px solid #05230f;border-bottom:1.5px solid #05230f;transform:rotate(-45deg) translateY(-1px)}
+  .exam.done{color:#7f8ca0;text-decoration:line-through;text-decoration-color:#3a4457}
+  .exam .gap{margin-left:auto;flex:none;color:var(--warn);font-size:10px;white-space:nowrap;text-decoration:none}
+
+  .ind{display:flex;align-items:center;gap:9px;padding:4px 0}
+  .ind .n{font-size:11.5px;color:#cfd8e6;width:52px;flex:none}
+  .ind .ib{flex:1;height:5px;border-radius:3px;background:#1a2230;overflow:hidden}
+  .ind .ib>i{display:block;height:100%;background:var(--c);opacity:.85;border-radius:3px}
+  .ind .v{font-size:11px;font-variant-numeric:tabular-nums;color:var(--text);width:22px;text-align:right;flex:none}
+  .ind .w{font-size:9.5px;color:#4a566b;width:32px;text-align:right;flex:none;font-variant-numeric:tabular-nums}
+
+  .trendbox{border:1px solid var(--border);border-radius:12px;background:#111721;padding:8px 10px 4px}
+  .trendbox svg{width:100%;height:46px;display:block}
+
+  .sugg{border:1px solid var(--border);border-radius:12px;background:#121821;padding:8px 12px;margin-bottom:5px;transition:.18s;cursor:pointer}
+  .sugg:hover{border-color:var(--border-strong);background:#151c27}
+  .sugg .t{font-size:12.5px;color:var(--text);margin-bottom:5px;line-height:1.4}
+  .sugg .m{display:flex;gap:8px;font-size:10px;color:var(--text3);align-items:center}
+  .sugg .m b{color:var(--ok);font-weight:600}
+  .sugg .exp{margin-left:auto;font-size:10.5px;color:var(--c);font-variant-numeric:tabular-nums}
+  .tagp{font-size:9px;border:1px solid var(--border);border-radius:4px;padding:0 4px;color:#7f8ca0}
+
+  .dbottom{display:flex;gap:8px;margin:8px 0 2px}
+  .btn{
+    flex:1;text-align:center;border-radius:11px;padding:12px;font-size:12.5px;font-family:inherit;
+    border:1px solid var(--border);background:#141b25;color:#cfd8e6;cursor:pointer;transition:.18s;
+  }
+  .btn.primary{background:linear-gradient(150deg,#5c9bff,#2f6fe0);border-color:transparent;color:#fff;font-weight:600;
+    box-shadow:0 8px 20px -8px rgba(76,141,255,.8)}
+  .btn:hover{transform:translateY(-1px)}
+  .note{font-size:10px;color:#4a566b;line-height:1.7;padding:0 2px 6px}
+
+  @media (max-width:900px){
+    body{padding:24px 12px 48px}
+    .stage{gap:32px}
+    .phone{width:340px;height:760px;border-radius:36px}
+  }
+</style>
+</head>
+<body>
+
+<div class="page-head">
+  <h1>人生数值模拟器 · 界面原型 v1.0</h1>
+  <p>左侧为<b>角色面板</b>，右侧为<b>属性详情</b>。点左侧任意属性卡，右侧会切换该维度；<b>状态 / 进度</b>可切换雷达图层。
+  这份原型只验证两件事：<b>雷达图 + 六维卡片的手感</b>，以及<b>一个数字点开后能不能解释自己</b>。</p>
+</div>
+
+<div class="stage">
+  <div class="col">
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span class="dots"><i></i><i></i><i></i></span></div>
+      <div class="screen" id="panelScreen">
+
+        <div class="topbar">
+          <h2>人生面板</h2>
+          <div class="sync"><i></i>同步于 2 分钟前</div>
+        </div>
+
+        <div class="hero">
+          <div class="hero-l">
+            <div class="lvrow">
+              <span class="lv" id="lvText">Lv.1</span>
+              <span class="kernel" title="取最弱两维的平均，不做六维加总">短板口径 ⓘ</span>
+            </div>
+            <div class="titles">当前称号：<em id="titleText">铁人 · 博学者 · 投资者</em></div>
+          </div>
+          <div class="hero-r">
+            <div class="streak">🔥 12 天</div>
+            <div class="expnow">今日 <b>+38</b> / 72 EXP</div>
+          </div>
+        </div>
+
+        <div class="vitals" id="vitalStrip"></div>
+
+        <div class="radar-wrap">
+          <svg id="radar" viewBox="0 0 340 225" preserveAspectRatio="xMidYMid meet">
+            <defs>
+              <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="3.4" result="b"/>
+                <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+            </defs>
+            <g id="radarStatic"></g>
+            <polygon id="shape" class="shape" points=""/>
+            <g id="dots"></g>
+          </svg>
+        </div>
+
+        <div class="seg" id="modeSeg">
+          <button data-mode="state" class="on">状态</button>
+          <button data-mode="progress">进度</button>
+          <span class="hint" id="modeHint">现在有多强</span>
+        </div>
+
+        <div class="buffs">
+          <span class="buff">⚡ <b>专注模式</b> ×3天</span>
+          <span class="buff">🛡 <b>心流护盾</b> ×5天</span>
+          <span class="buff c2">◈ <b>深度学习</b> ×2天</span>
+        </div>
+
+        <div class="grid" id="cardGrid" style="margin-top:8px"></div>
+
+      </div>
+
+      <div class="sheet-mask" id="sheetMask"></div>
+      <div class="sheet" id="sheet">
+        <div class="sheet-hd"><span id="sheetTitle">记录</span><button class="sheet-x" id="sheetClose" aria-label="关闭">✕</button></div>
+        <div class="sheet-chips" id="sheetChips"></div>
+        <div class="sheet-hint">点一下就记下了，不用填表</div>
+      </div>
+      <div class="toast" id="toast"></div>
+
+      <div class="tabbar">
+        <div class="tab on"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>面板</div>
+        <div class="tab"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7"/></svg>任务<span class="tbadge">2</span></div>
+        <div class="tab"><svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-6M22 19v-9"/></svg>报告</div>
+        <div class="tab"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/></svg>我的</div>
+      </div>
+    </div>
+    <div class="cap"><b>① 角色面板</b> · 雷达图 = 状态（会回落），卡片细条 = 进度（只增）</div>
+  </div>
+
+  <div class="col">
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span class="dots"><i></i><i></i><i></i></span></div>
+      <div class="screen" id="detailScreen">
+        <div class="nav">
+          <div class="nav-back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span id="dTitle">体能</span></div>
+          <div class="nav-r">90 天数据</div>
+        </div>
+
+        <div class="dhero" id="dHero"></div>
+
+        <div class="block">
+          <div class="btitle"><span>提升路径</span><span id="examTo"></span></div>
+          <div class="examBox" id="examBox"></div>
+        </div>
+
+        <div class="block">
+          <div class="btitle"><span id="compTitle">状态构成 · 28 天窗口</span><span id="confText">🟢 客观 92%</span></div>
+          <div id="indBox"></div>
+        </div>
+
+        <div class="block">
+          <div class="btitle"><span>趋势</span><span>30 日</span></div>
+          <div class="trendbox"><svg id="trend" viewBox="0 0 300 74" preserveAspectRatio="none"></svg></div>
+        </div>
+
+        <div class="block">
+          <div class="btitle"><span>下一步</span><span>换一批</span></div>
+          <div id="suggBox"></div>
+          <div class="note">每条建议都带出处，展开可看原文与证据等级。</div>
+        </div>
+
+        <div class="dbottom">
+          <div class="btn primary" id="primaryBtn">记录一次</div>
+          <div class="btn">查看原始数据</div>
+        </div>
+      </div>
+
+      <div class="tabbar">
+        <div class="tab"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>面板</div>
+        <div class="tab"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7"/></svg>任务<span class="tbadge">2</span></div>
+        <div class="tab"><svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-6M22 19v-9"/></svg>报告</div>
+        <div class="tab"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/></svg>我的</div>
+      </div>
+    </div>
+    <div class="cap"><b>② 属性详情</b> · 点左侧卡片切换维度</div>
+  </div>
+</div>
+
+<script>
+/* ================= 数据 ================= */
+const DIMS = [
+  {
+    key:'VIT', icon:'vit', name:'体能', color:'#FF6752', tier:'有常', tierNo:1,
+    state:83, progress:76, delta:2, conf:'客观', confPct:92,
+    examTo:'蓄势', vital:true, baseDate:'9/12', path:{eta:'4–6 周', advice:'每周 2 次、30 分钟“能说话但唱不了歌”的强度'},
+    vitals:[
+      {ic:'vit',  name:'心率', value:'63',  unit:'bpm', delta:'↓5',   verdict:'好', good:true},
+      {ic:'spo2', name:'血氧', value:'97',  unit:'%',   delta:'—',     verdict:'平', good:null},
+      {ic:'moon', name:'睡眠', value:'7.6', unit:'h',   delta:'↑0.4', verdict:'好', good:true},
+      {ic:'hrv',  name:'HRV',  value:'46',  unit:'ms',  delta:'↑10%', verdict:'好', good:true}
+    ],
+    baseValues:[{n:'静息心率',b:68,u:'bpm'},{n:'血氧',b:97,u:'%'},{n:'睡眠',b:7.2,u:'h'},{n:'HRV',b:42,u:'ms'}],
+    weekly:{total:'+18.2', parts:[['维持基线','+12.0'],['改善 3.1%','+6.2']]},
+    exam:[
+      {t:'连续 4 周维持或改善', done:true},
+      {t:'至少 2 项达到峰值 85%', done:false, gap:'现在 1 项'}
+    ],
+    sugg:[
+      {t:'今晚 23:00 前上床', m:['不花钱','有点难','证据 A 级'], exp:'睡眠 +1 档'},
+      {t:'睡前 30 分钟把手机放到客厅', m:['不花钱','证据 B 级'], exp:'规律 +1'}
+    ]
+  },
+  {
+    key:'EFF', icon:'eff', name:'效率', color:'#17D3D8', tier:'专注者', tierNo:1,
+    state:51, progress:34, delta:-1, conf:'自报', confPct:64,
+    examTo:'深度工者', path:{eta:'3–5 周', advice:'明早先做一个 90 分钟深度块'},
+    indicators:[
+      {n:'专注时长', v:48, w:35},
+      {n:'完成率',   v:55, w:30},
+      {n:'深度块',   v:40, w:20},
+      {n:'拖延率',   v:62, w:15}
+    ],
+    exam:[
+      {t:'连续 4 周专注 ≥10h/周', done:false, gap:'上周 8.2h'},
+      {t:'任务完成率 ≥70%', done:false, gap:'上周 55%'}
+    ],
+    sugg:[
+      {t:'明早 9 点先做一个 90 分钟深度块', m:['90 分钟','辛苦一点','证据 A 级'], exp:'+8'},
+      {t:'把今天的待办砍到 3 件', m:['5 分钟','不花钱','证据 B 级'], exp:'+3'}
+    ]
+  },
+  {
+    key:'SOC', icon:'soc', name:'社交', color:'#FFC247', tier:'相识', tierNo:1,
+    state:38, progress:22, delta:4, conf:'自报', confPct:58,
+    examTo:'知交', path:{eta:'4–6 周', advice:'约一个三个月没见的朋友吃饭'},
+    indicators:[
+      {n:'见面', v:35, w:35},
+      {n:'深聊', v:30, w:30},
+      {n:'关系维护', v:50, w:25},
+      {n:'新连接', v:40, w:10}
+    ],
+    exam:[
+      {t:'30 天内 4 次线下见面', done:false, gap:'已 2 次'},
+      {t:'2 次 ≥30min 深聊', done:true}
+    ],
+    sugg:[
+      {t:'约一个三个月没见的朋友吃顿饭', m:['2 小时','花点钱','证据 A 级'], exp:'+10'},
+      {t:'给一个重要的人发条消息', m:['3 分钟','不花钱','证据 B 级'], exp:'+3'}
+    ]
+  },
+  {
+    key:'FIN', icon:'fin', name:'财务', color:'#2FD07B', tier:'储蓄者', tierNo:1,
+    state:55, progress:61, delta:0, conf:'自报', confPct:70,
+    examTo:'投资者', path:{eta:'1 个月', advice:'工资日自动转出第一笔'},
+    indicators:[
+      {n:'储蓄率', v:60, w:35},
+      {n:'被动收入', v:30, w:25},
+      {n:'应急金', v:66, w:25},
+      {n:'负债', v:55, w:15}
+    ],
+    exam:[
+      {t:'连续 3 个月储蓄率 ≥20%', done:false, gap:'已 2 个月'},
+      {t:'应急金 ≥6 个月支出', done:false, gap:'现在 4 个月'}
+    ],
+    sugg:[
+      {t:'把工资日的第一笔自动转出', m:['5 分钟','不花钱','证据 A 级'], exp:'+6'},
+      {t:'做一次 10 分钟月度复盘', m:['10 分钟','不花钱','证据 B 级'], exp:'+10'}
+    ]
+  },
+  {
+    key:'PSY', icon:'psy', name:'心理', color:'#A96BFF', tier:'觉察者', tierNo:1,
+    state:29, progress:12, delta:-3, conf:'自报', confPct:52,
+    examTo:'定心者', path:{eta:'4 周', advice:'每天 5 分钟呼吸，固定在起床后'},
+    indicators:[
+      {n:'情绪记录', v:25, w:30},
+      {n:'恢复行为', v:20, w:30},
+      {n:'压力', v:35, w:20},
+      {n:'幸福自评', v:30, w:20}
+    ],
+    exam:[
+      {t:'连续 4 周恢复行为达标', done:false, gap:'上周 1 次'},
+      {t:'连续 14 天有情绪记录', done:false, gap:'已 4 天'}
+    ],
+    sugg:[
+      {t:'现在花 1 分钟记一笔心情', m:['1 分钟','不花钱','证据 B 级'], exp:'+3'},
+      {t:'出门走 20 分钟，不戴耳机', m:['20 分钟','不花钱','证据 B 级'], exp:'+4'}
+    ]
+  },
+  {
+    key:'INT', icon:'int', name:'学识', color:'#4C8DFF', tier:'行家', tierNo:1,
+    state:64, progress:88, delta:1, conf:'客观', confPct:86,
+    examTo:'博学者', path:{eta:'6–8 周', advice:'读完下一个 20 页，然后写 200 字'},
+    indicators:[
+      {n:'阅读', v:70, w:40},
+      {n:'掌握', v:60, w:60}
+    ],
+    exam:[
+      {t:'投资线 20 题正确率 ≥80%', done:true},
+      {t:'输出一篇读书笔记', done:false, gap:'未提交'}
+    ],
+    sugg:[
+      {t:'读完手上这本的下一个 20 页', m:['25 分钟','不花钱','证据 A 级'], exp:'+6'},
+      {t:'做 5 道投资线测试题', m:['8 分钟','不花钱','证据 A 级'], exp:'+7'}
+    ]
+  }
+];
+
+const ICONS = {
+  vit:'M12 20.5S5 16 5 11.2A3.9 3.9 0 0 1 12 8.6 3.9 3.9 0 0 1 19 11.2C19 16 12 20.5 12 20.5z',
+  eff:'M13.2 3 5.5 13.6h4.6L9 21l7.7-10.6h-4.6L13.2 3z',
+  soc:'M9.4 11.2a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16.8 11.4a2.4 2.4 0 1 0 0-4.8 2.4 2.4 0 0 0 0 4.8zM3.4 19.6c0-2.7 2.7-4.6 6-4.6s6 1.9 6 4.6M16.4 15.4c2.4.3 4.2 2.1 4.2 4.2',
+  fin:'M4 19.5V10M9.4 19.5V5.5M14.8 19.5v-6.6M20.2 19.5v-9.8M2.6 21.4h18.8',
+  psy:'M12 12a2 2 0 1 0 0-.001zM7.8 12a4.2 4.2 0 1 1 8.4 0 4.2 4.2 0 0 1-8.4 0zM4.4 12a7.6 7.6 0 1 1 15.2 0 7.6 7.6 0 0 1-15.2 0z',
+  int:'M5 4.6C5 3.7 5.7 3 6.6 3h11.8v18H6.6c-.9 0-1.6-.7-1.6-1.6V4.6zM8.6 7.4h6.6M8.6 11.2h6.6',
+  spo2:'M12 3.4c3.3 3.7 5.6 6.6 5.6 9.2a5.6 5.6 0 0 1-11.2 0c0-2.6 2.3-5.5 5.6-9.2z',
+  moon:'M20.2 14.6A8.6 8.6 0 0 1 9.4 3.8a8.6 8.6 0 1 0 10.8 10.8z',
+  hrv:'M2 12h3.6l2.1-6.2L11 18l2.6-8.4 1.7 4.1h6.7'
+};
+
+/* ================= 工具 ================= */
+const R = { cx:170, cy:112, rad:84, lr:94 };
+const TAU = Math.PI/180;
+function angleOf(i){ return (-90 + 60*i) * TAU; }
+function ptOn(i, val){
+  const a = angleOf(i), r = R.rad * (Math.max(0, Math.min(100, val)) / 100);
+  return [R.cx + r*Math.cos(a), R.cy + r*Math.sin(a)];
+}
+function hexPoints(ratio){
+  return DIMS.map((_,i)=>ptOn(i, 100*ratio).map(n=>n.toFixed(1)).join(',')).join(' ');
+}
+function deltaHtml(d){
+  if (d > 0) return `<span class="delta up">▲${d}</span>`;
+  if (d < 0) return `<span class="delta down">▼${Math.abs(d)}</span>`;
+  return `<span class="delta flat">—</span>`;
+}
+
+/* ================= 雷达图 ================= */
+let currentVals = [];
+let animId = null;
+
+function buildStatic(){
+  const g = document.getElementById('radarStatic');
+  let s = '';
+  for (let k = 1; k <= 5; k++){
+    s += `<polygon class="ring ${k===5?'out':''}" points="${hexPoints(k/5)}"/>`;
+  }
+  DIMS.forEach((d,i)=>{
+    const [x,y] = ptOn(i,100);
+    s += `<line class="axis" x1="${R.cx}" y1="${R.cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/>`;
+  });
+  s += `<circle cx="${R.cx}" cy="${R.cy}" r="34" fill="#0B0E14" stroke="#28323f"/>`;
+  DIMS.forEach((d,i)=>{
+    const a = angleOf(i);
+    const lx = R.cx + R.lr*Math.cos(a);
+    const ly = R.cy + R.lr*Math.sin(a);
+    let anchor = 'middle', dy = 0;
+    if (Math.abs(Math.cos(a)) > 0.3) anchor = Math.cos(a) > 0 ? 'start' : 'end';
+    if (Math.sin(a) < -0.6) dy = -4;
+    if (Math.sin(a) > 0.6) dy = 14;
+    s += `<text class="axlbl" x="${lx.toFixed(1)}" y="${(ly+dy).toFixed(1)}" text-anchor="${anchor}">`
+       + `${d.name}<tspan class="axval" data-val="${d.key}" fill="${d.color}" dx="3"></tspan></text>`;
+  });
+  g.innerHTML = s;
+
+
+  document.getElementById('dots').innerHTML = DIMS.map((d,i)=>
+    `<circle id="dot${i}" class="vdot" r="3.6" fill="${d.color}" cx="${R.cx}" cy="${R.cy}"/>`
+  ).join('');
+}
+
+function updateShape(vals){
+  document.getElementById('shape').setAttribute('points',
+    vals.map((v,i)=>ptOn(i,v).map(n=>n.toFixed(1)).join(',')).join(' '));
+  vals.forEach((v,i)=>{
+    const [x,y] = ptOn(i,v);
+    const dot = document.getElementById('dot'+i);
+    dot.setAttribute('cx', x.toFixed(1));
+    dot.setAttribute('cy', y.toFixed(1));
+  });
+}
+
+function renderRadar(mode, animate=true){
+  const target = DIMS.map(d => mode === 'state' ? d.state : d.progress);
+  document.querySelectorAll('[data-val]').forEach(t=>{
+    const d = DIMS.find(x=>x.key === t.dataset.val);
+    t.textContent = mode === 'state' ? d.state : d.progress;
+  });
+  if (!currentVals.length) currentVals = target.map(()=>0);
+  cancelAnimationFrame(animId);
+  if (!animate){ currentVals = target.slice(); updateShape(currentVals); return; }
+  const from = currentVals.slice(), t0 = performance.now(), dur = 520;
+  (function frame(t){
+    const p = Math.min(1, (t - t0) / dur);
+    const e = 1 - Math.pow(1 - p, 3);
+    currentVals = target.map((v,i)=> from[i] + (v - from[i]) * e);
+    updateShape(currentVals);
+    if (p < 1) animId = requestAnimationFrame(frame);
+  })(performance.now());
+}
+
+/* ================= 属性卡 ================= */
+function renderCards(mode, activeKey){
+  const minState = Math.min(...DIMS.map(d=>d.state));
+  document.getElementById('cardGrid').innerHTML = DIMS.map(d=>{
+    const primary = mode === 'state' ? d.state : d.progress;
+    const isFlag = d.state === minState;
+    return `<div class="card ${activeKey===d.key?'active':''}" data-dim="${d.key}" style="--c:${d.color}">
+      ${isFlag?'<span class="flag">短板</span>':''}
+      <div class="card-top">
+        <span class="ic-wrap"><svg class="ic" viewBox="0 0 24 24"><path d="${ICONS[d.icon]}"/></svg></span>
+        <span class="cname">${d.name}</span>
+        <button class="cact" data-dim="${d.key}" aria-label="${d.vital ? '同步' : '记录'}${d.name}">${d.vital ? '&#8635;' : '+'}</button>
+      </div>
+      <div class="card-mid">
+        <span class="cval">${primary}</span>
+        ${deltaHtml(d.delta)}
+        <span class="ctier">${d.tier}</span>
+      </div>
+      <div class="card-foot">
+        <div class="bar"><i style="width:${d.progress}%"></i></div>
+        <span class="pct">${d.progress}%</span>
+      </div>
+    </div>`;
+  }).join('');
+
+  document.querySelectorAll('.card').forEach(el=>{
+    el.addEventListener('click', (ev)=>{
+      if (ev.target.closest('.cact')) return;
+      document.querySelectorAll('.card').forEach(c=>c.classList.remove('active'));
+      el.classList.add('active');
+      activeKey = el.dataset.dim;
+      renderDetail(activeKey);
+    });
+  });
+  document.querySelectorAll('.cact').forEach(btn=>{
+    btn.addEventListener('click', (ev)=>{ ev.stopPropagation(); doQuickAction(btn.dataset.dim); });
+  });
+}
+
+/* ================= 趋势图 ================= */
+function renderTrend(d){
+  const svg = document.getElementById('trend');
+  const W = 300, H = 74, n = 30;
+  const vals = [];
+  const seed = d.tierNo * 1.7 + d.name.length;
+  for (let i = 0; i < n; i++){
+    const t = i / (n - 1);
+    const drift = (d.delta >= 0 ? 1 : -1) * (1 - t) * 9;
+    let v = d.state - drift
+          + Math.sin(i * 0.62 + seed) * 5.2 * (1 - t * 0.35)
+          + Math.cos(i * 0.27 - seed) * 2.4;
+    vals.push(Math.max(2, Math.min(100, v)));
+  }
+  vals[n-1] = d.state;
+
+  // 按序列自身范围归一化，否则小幅波动会压成一条直线
+  const lo = Math.min(...vals), hi = Math.max(...vals);
+  const pad = Math.max(4, (hi - lo) * 0.35);
+  const minV = lo - pad, maxV = hi + pad, span = Math.max(1, maxV - minV);
+
+  const x = i => (i / (n-1)) * W;
+  const y = v => H - 7 - ((v - minV) / span) * (H - 14);
+  const line = vals.map((v,i)=>`${i?'L':'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const area = `${line} L${W},${H} L0,${H} Z`;
+  const meanV = vals.reduce((a,b)=>a+b,0) / n;
+  svg.innerHTML = `
+    <defs>
+      <linearGradient id="tg" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="${d.color}" stop-opacity=".3"/>
+        <stop offset="100%" stop-color="${d.color}" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <line x1="0" y1="${y(meanV).toFixed(1)}" x2="${W}" y2="${y(meanV).toFixed(1)}" stroke="#1c2532" stroke-dasharray="3 4"/>
+    <path d="${area}" fill="url(#tg)"/>
+    <path d="${line}" fill="none" stroke="${d.color}" stroke-width="1.8" stroke-linejoin="round"/>
+    <circle cx="${W}" cy="${y(d.state).toFixed(1)}" r="3.2" fill="${d.color}"/>
+  `;
+}
+
+/* ================= 详情页 ================= */
+function renderDetail(key){
+  const d = DIMS.find(x => x.key === key) || DIMS[0];
+  const root = document.getElementById('detailScreen');
+  root.style.setProperty('--c', d.color);
+  document.getElementById('dTitle').textContent = d.name;
+  document.getElementById('examTo').textContent = '→ ' + d.examTo + (d.path ? ' · ' + d.path.eta : '');
+  document.getElementById('confText').textContent =
+    (d.conf === '客观' ? '🟢 客观 ' : '🟡 自报 ') + d.confPct + '%';
+
+  document.getElementById('dHero').innerHTML = `
+    <div class="dtier">
+      <b>${d.tier}</b>
+      <span class="tier-no">T${d.tierNo}</span>
+      ${d.progress >= 70 ? '<span class="pending">待考核</span>' : ''}
+    </div>
+    <div class="dstate">
+      <span class="big">${d.state}</span>
+      <span class="lab">状态</span>
+      ${deltaHtml(d.delta)}
+      <span class="lab" style="margin-left:auto">7 日</span>
+    </div>
+    <div class="dprog">
+      <div class="row"><span>进度 → ${d.examTo}</span><b>${d.progress} / 100</b></div>
+      <div class="pbar"><i style="width:${d.progress}%"></i></div>
+      ${d.vital ? `<div class="wline">本周进度 <b>${d.weekly.total}</b><span>${d.weekly.parts.map(p => p[0] + ' ' + p[1]).join(' · ')}</span></div>` : ''}
+    </div>`;
+
+  document.getElementById('examBox').innerHTML = d.exam.map(e=>
+    `<div class="exam ${e.done?'done':''}">
+       <span class="ck"></span>
+       <span>${e.t}</span>
+       ${e.gap ? `<span class="gap">${e.gap}</span>` : ''}
+     </div>`
+  ).join('') + (d.path ? `<div class="advice"><i>›</i>${d.path.advice}</div>` : '');
+
+  if (d.vital) {
+    document.getElementById('compTitle').textContent = '体征 · 本周 vs 基线';
+    document.getElementById('indBox').innerHTML = d.vitals.map((v, i) => {
+      const b = d.baseValues[i];
+      const cls = v.good === true ? 'g' : (v.good === false ? 'b' : '');
+      return `<div class="vrow">
+        <span class="vn">${b.n}</span>
+        <span class="vv">${b.b}${b.u} → <b>${v.value}${v.unit}</b></span>
+        <span class="vd ${cls}">${v.delta} ${v.verdict}</span>
+      </div>`;
+    }).join('');
+  } else {
+    document.getElementById('compTitle').textContent = '状态构成 · 28 天窗口';
+    document.getElementById('indBox').innerHTML = d.indicators.map(i =>
+      `<div class="ind">
+         <span class="n">${i.n}</span>
+         <div class="ib"><i style="width:${i.v}%"></i></div>
+         <span class="v">${i.v}</span>
+         <span class="w">×${i.w}%</span>
+       </div>`
+    ).join('');
+  }
+
+  document.getElementById('suggBox').innerHTML = d.sugg.map(s=>
+    `<div class="sugg">
+       <div class="t">${s.t}</div>
+       <div class="m">
+         ${s.m.map((m,idx)=> idx === 2 ? `<span class="tagp">${m}</span>` : `<span>${m}</span>`).join('<span style="color:#2b3546">·</span>')}
+         <span class="exp" style="color:${d.color}">${s.exp}${d.vital ? '' : ' ' + d.name}</span>
+       </div>
+     </div>`
+  ).join('');
+
+  document.getElementById('primaryBtn').textContent = d.vital ? '同步数据' : '记录一次';
+  renderTrend(d);
+}
+
+/* ================= 模式切换 ================= */
+let mode = 'state';
+document.getElementById('modeSeg').addEventListener('click', e=>{
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  mode = btn.dataset.mode;
+  document.querySelectorAll('#modeSeg button').forEach(b=>b.classList.toggle('on', b === btn));
+  document.getElementById('modeHint').textContent = mode === 'state' ? '现在有多强' : '离下一阶多远';
+  renderRadar(mode);
+  renderCards(mode, activeKey);
+});
+
+/* ================= 卡片动作键 / 记录 Sheet ================= */
+const ACTIONS = {
+  EFF:[['专注 25 分钟','+4'],['完成一个任务','+3'],['90 分钟深度块','+8']],
+  SOC:[['线下见面','+10'],['深度对话 30min','+8'],['联系重要的人','+3']],
+  FIN:[['记一笔账','+2'],['月度复盘','+10'],['执行定投/储蓄','+6']],
+  PSY:[['冥想 5 分钟','+5'],['记一笔心情','+3'],['户外散步 20 分钟','+4']],
+  INT:[['阅读 30 分钟','+6'],['做 5 道题','+7'],['写一段笔记','+6']]
+};
+let toastTimer = null, syncTimer = null;
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('on');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=> t.classList.remove('on'), 1700);
+}
+
+function flashCard(key){
+  document.querySelectorAll('.card').forEach(c=>{
+    if (c.dataset.dim === key){
+      c.classList.remove('flash');
+      void c.offsetWidth;
+      c.classList.add('flash');
+    }
+  });
+}
+
+function openSheet(key){
+  const d = DIMS.find(x => x.key === key);
+  if (!d) return;
+  document.getElementById('sheetTitle').textContent = '记录 · ' + d.name;
+  document.getElementById('sheetChips').innerHTML = (ACTIONS[key] || []).map(([t, e]) =>
+    `<button class="chip" data-exp="${e}">${t}<em>${e}</em></button>`).join('');
+  document.getElementById('sheetChips').style.setProperty('--c', d.color);
+  document.getElementById('sheet').classList.add('on');
+  document.getElementById('sheetMask').classList.add('on');
+  document.querySelectorAll('.chip').forEach(c=>{
+    c.addEventListener('click', ()=>{
+      closeSheet();
+      showToast(c.dataset.exp + ' ' + d.name);
+      flashCard(key);
+    });
+  });
+}
+
+function closeSheet(){
+  document.getElementById('sheet').classList.remove('on');
+  document.getElementById('sheetMask').classList.remove('on');
+}
+
+function doQuickAction(key){
+  const d = DIMS.find(x => x.key === key);
+  if (!d) return;
+  if (d.vital){
+    const btn = document.querySelector('.cact[data-dim="' + key + '"]');
+    if (!btn) return;
+    btn.textContent = '···';
+    btn.disabled = true;
+    if (syncTimer) clearTimeout(syncTimer);
+    syncTimer = setTimeout(()=>{
+      btn.textContent = '\u21bb';
+      btn.disabled = false;
+      showToast('体征已同步 · 刚刚');
+      flashCard(key);
+    }, 700);
+    return;
+  }
+  openSheet(key);
+}
+
+document.getElementById('sheetMask').addEventListener('click', closeSheet);
+document.getElementById('sheetClose').addEventListener('click', closeSheet);
+
+/* ================= 初始化 ================= */
+let activeKey = 'VIT';
+
+// 角色等级 = floor(最弱两维 tier_index 平均 / 100)，与设计规范 §4.7 一致
+function renderHeader(){
+  const idx = DIMS.map(d => d.tierNo * 100 + d.progress).sort((a,b)=>a-b);
+  const lv = Math.floor(((idx[0] + idx[1]) / 2) / 100);
+  document.getElementById('lvText').textContent = 'Lv.' + lv;
+
+  const top3 = DIMS.slice()
+    .sort((a,b)=> (b.tierNo*100 + b.progress) - (a.tierNo*100 + a.progress))
+    .slice(0,3).map(d => d.tier).join(' · ');
+  document.getElementById('titleText').textContent = top3;
+
+  const states = DIMS.map(d=>d.state);
+  const mean = states.reduce((a,b)=>a+b,0) / states.length;
+  const sd = Math.sqrt(states.reduce((s,v)=> s + (v-mean)**2, 0) / states.length);
+  const bal = Math.max(0, Math.min(100, Math.round(100 - 2.5 * sd)));
+  const kernel = document.querySelector('.kernel');
+  if (kernel) kernel.title = '短板口径：取最弱两维的平均，不做六维加总。均衡度 ' + bal + '%';
+}
+
+function renderVitalStrip(){
+  const d = DIMS[0];
+  document.getElementById('vitalStrip').innerHTML = d.vitals.map(v => {
+    const cls = v.good === true ? 'g' : (v.good === false ? 'b' : '');
+    return `<div class="vital">
+       <div class="v-lb"><svg class="v-ic" viewBox="0 0 24 24"><path d="${ICONS[v.ic]}"/></svg>${v.name}</div>
+       <div class="v-num">${v.value}<em>${v.unit}</em></div>
+       <div class="v-dt ${cls}">${v.delta} ${v.verdict}</div>
+     </div>`;
+  }).join('');
+}
+
+buildStatic();
+renderHeader();
+renderVitalStrip();
+renderRadar('state', false);
+renderCards('state', activeKey);
+renderDetail(activeKey);
+</script>
+</body>
+</html>

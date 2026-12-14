@@ -1,0 +1,31 @@
+# ---- 依赖 ----
+node_modules/
+
+# ---- 构建产物 / 缓存 ----
+app/_build/
+app/android/.gradle/
+app/android/build/
+app/android/app/build/
+app/android/app/.cxx/
+app/android/local.properties
+app/ios/Pods/
+app/ios/build/
+*.apk
+*.aab
+*.log
+*.hprof
+
+# ---- 本地工具链 / 临时目录 ----
+_toolchain/
+_native/
+_verify/
+
+# ---- 早期的 Flutter 版本：仅在本地保留，不纳入本仓库 ----
+flutter_app/
+
+# ---- 编辑器 / 系统文件 ----
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
